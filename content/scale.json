@@ -1,0 +1,9 @@
+{
+  "options": [
+    { "value": 1, "label": "매우 그렇다", "points": 2 },
+    { "value": 2, "label": "그렇다", "points": 1 },
+    { "value": 3, "label": "보통이에요", "points": 0 },
+    { "value": 4, "label": "아니다", "points": -1 },
+    { "value": 5, "label": "전혀 아니다", "points": -2 }
+  ]
+}

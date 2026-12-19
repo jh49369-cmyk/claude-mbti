@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "q01",
+      "order": 1,
+      "axis": "EI",
+      "keyed": "E",
+      "statement": "자유로운 주말이 생기면 친구들에게 먼저 연락해 약속을 잡는다"
+    },
+    {
+      "id": "q02",
+      "order": 2,
+      "axis": "SN",
+      "keyed": "S",
+      "statement": "여행 이야기를 들으면 느낀 점보다 무엇을 먹고 봤는지가 궁금하다"
+    },
+    {
+      "id": "q03",
+      "order": 3,
+      "axis": "TF",
+      "keyed": "T",
+      "statement": "친구가 시험을 망쳤다고 하면 위로보다 해결책이 먼저 떠오른다"
+    },
+    {
+      "id": "q04",
+      "order": 4,
+      "axis": "JP",
+      "keyed": "J",
+      "statement": "여행 전날에는 일정표와 짐 목록을 꼼꼼히 확인한다"
+    },
+    {
+      "id": "q05",
+      "order": 5,
+      "axis": "EI",
+      "keyed": "I",
+      "statement": "처음 가 본 모임에서는 누가 먼저 말을 걸어 주길 기다리는 편이다"
+    },
+    {
+      "id": "q06",
+      "order": 6,
+      "axis": "SN",
+      "keyed": "N",
+      "statement": "멍하니 있을 때 '만약에 ~라면?' 같은 상상을 자주 한다"
+    },
+    {
+      "id": "q07",
+      "order": 7,
+      "axis": "TF",
+      "keyed": "F",
+      "statement": "의견이 부딪힐 때 누가 옳은지보다 분위기를 지키는 게 중요하다"
+    },
+    {
+      "id": "q08",
+      "order": 8,
+      "axis": "JP",
+      "keyed": "P",
+      "statement": "마감이 남아 있으면 미리 하기보다 손이 갈 때 몰아서 한다"
+    },
+    {
+      "id": "q09",
+      "order": 9,
+      "axis": "EI",
+      "keyed": "E",
+      "statement": "생각은 혼자 고민할 때보다 누군가와 이야기할 때 잘 정리된다"
+    },
+    {
+      "id": "q10",
+      "order": 10,
+      "axis": "SN",
+      "keyed": "S",
+      "statement": "요리할 때는 레시피의 양과 순서를 그대로 따르는 편이다"
+    },
+    {
+      "id": "q11",
+      "order": 11,
+      "axis": "TF",
+      "keyed": "T",
+      "statement": "중요한 결정을 내릴 때는 마음보다 객관적인 근거를 따른다"
+    },
+    {
+      "id": "q12",
+      "order": 12,
+      "axis": "JP",
+      "keyed": "J",
+      "statement": "계획에 없던 일이 갑자기 생기면 불편하다"
+    }
+  ]
+}
