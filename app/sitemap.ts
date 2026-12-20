@@ -3,6 +3,9 @@ import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/site";
 import { TYPE_CODES } from "@/lib/types";
 
+// 빌드 때 한 번 만든다. GitHub Pages 정적 빌드(output: export)는 이 표시가 있어야 한다
+export const dynamic = "force-static";
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
   return [

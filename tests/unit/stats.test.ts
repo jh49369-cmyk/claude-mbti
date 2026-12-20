@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   axisShares,
   buildStatsPayload,
+  countsFromRows,
   isStatsPublic,
   parseStatsPayload,
   sharePercent,
@@ -90,5 +91,27 @@ describe("parseStatsPayload", () => {
     expect(parseStatsPayload(null)).toBeNull();
     expect(parseStatsPayload({ total: "3", byType: {}, updatedAt: NOW.toISOString() })).toBeNull();
     expect(parseStatsPayload({ total: 3, byType: {}, updatedAt: "어제" })).toBeNull();
+  });
+});
+
+describe("countsFromRows", () => {
+  it("turns type_counts rows into counts, accepting bigint strings", () => {
+    expect(
+      countsFromRows([
+        { type: "ENFP", n: 3 },
+        { type: "INTJ", n: "12" },
+      ]),
+    ).toEqual({
+      ENFP: 3,
+      INTJ: 12,
+    });
+  });
+
+  it("drops malformed rows and non-array input", () => {
+    expect(countsFromRows([null, { n: 3 }, { type: 5, n: 1 }, { type: "ISTJ", n: "x" }])).toEqual({
+      ISTJ: 0,
+    });
+    expect(countsFromRows({ type: "ENFP", n: 1 })).toEqual({});
+    expect(countsFromRows(null)).toEqual({});
   });
 });

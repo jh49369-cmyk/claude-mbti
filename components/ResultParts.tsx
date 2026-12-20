@@ -10,13 +10,14 @@ import { buttonClass } from "@/components/buttons";
 import { Dialog } from "@/components/Dialog";
 import { StartTestButton } from "@/components/StartTest";
 import { useToast } from "@/components/Toast";
-import { CARD_TIMEOUT_MS, NEUTRAL_NOTICE_COUNT } from "@/lib/constants";
+import { NEUTRAL_NOTICE_COUNT } from "@/lib/constants";
 import { GROUP_CLASS } from "@/lib/groups";
-import { cardImagePath, resultPath } from "@/lib/site";
+import { resultPath } from "@/lib/site";
 import type { Group, TypeCode } from "@/lib/types";
 import { track } from "@/client/analytics";
+import { getCardImage, useCardImageSrc } from "@/client/card-image";
 import { useResultMode } from "@/client/result-mode";
-import { fetchCardImage, saveCardImage, shareLink, shareOrigin } from "@/client/share";
+import { saveCardImage, shareLink, shareOrigin } from "@/client/share";
 
 type ResultProps = { type: TypeCode; alias: string; group: Group };
 
@@ -75,7 +76,8 @@ function CardViewer({
   onClose,
 }: {
   open: boolean;
-  src: string;
+  /** 정적 빌드에서 카드를 아직 그리는 중이면 null */
+  src: string | null;
   alt: string;
   onClose: () => void;
 }) {
@@ -89,9 +91,13 @@ function CardViewer({
         </button>
       }
     >
-      {/* 서버가 만든 PNG를 그대로 보여 줘야 길게 눌러 저장할 수 있다 */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} className="mx-auto w-full max-w-80 rounded-btn" />
+      {/* 만든 PNG를 그대로 보여 줘야 길게 눌러 저장할 수 있다 */}
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={alt} className="mx-auto w-full max-w-80 rounded-btn" />
+      ) : (
+        <div aria-hidden className="mx-auto aspect-4/5 w-full max-w-80 rounded-btn bg-bg" />
+      )}
       <p className="mt-3 text-center font-bold">이미지를 길게 눌러 저장해 주세요</p>
     </Dialog>
   );
@@ -100,7 +106,7 @@ function CardViewer({
 export function CardPreview({ type, alias, group }: ResultProps) {
   const { s } = useResultMode(type);
   const [open, setOpen] = useState(false);
-  const src = cardImagePath(type, s);
+  const src = useCardImageSrc(type, s);
   const alt = `${type} ${alias} 결과 카드`;
   return (
     <>
@@ -111,8 +117,10 @@ export function CardPreview({ type, alias, group }: ResultProps) {
         className={`mx-auto block aspect-4/5 w-7/10 overflow-hidden rounded-card shadow-card ${GROUP_CLASS[group].soft}`}
       >
         {/* 이미지 최적화를 거치면 저장되는 PNG와 달라지므로 그대로 쓴다 */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="" loading="lazy" className="size-full object-cover" />
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt="" loading="lazy" className="size-full object-cover" />
+        ) : null}
       </button>
       <CardViewer open={open} src={src} alt={alt} onClose={() => setOpen(false)} />
     </>
@@ -127,14 +135,14 @@ function OwnActions({ type, alias, s }: { type: TypeCode; alias: string; s: stri
   const [saveError, setSaveError] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [manualUrl, setManualUrl] = useState<string | null>(null);
-  const path = cardImagePath(type, s);
+  const viewerSrc = useCardImageSrc(type, s);
 
   async function save() {
     if (saving) return;
     setSaving(true);
     setSaveError(false);
     try {
-      const blob = await fetchCardImage(path, CARD_TIMEOUT_MS);
+      const blob = await getCardImage(type, s);
       const result = await saveCardImage(blob, `mbti-test-${type}.png`);
       if (result === "downloaded") {
         showToast("이미지를 저장했어요");
@@ -197,7 +205,7 @@ function OwnActions({ type, alias, s }: { type: TypeCode; alias: string; s: stri
       </div>
       <CardViewer
         open={viewerOpen}
-        src={path}
+        src={viewerSrc}
         alt={`${type} ${alias} 결과 카드`}
         onClose={() => setViewerOpen(false)}
       />

@@ -1,0 +1,68 @@
+# main에 push할 때마다 사이트를 정적 파일로 빌드해 GitHub Pages에 배포한다 (테스트 배포).
+# 이 파일은 공개 저장소 claude-mbti의 맨 위(.github/workflows)에 있어야 동작한다.
+#
+# 정적 빌드(NEXT_PUBLIC_STATIC_SITE=1)는 서버 기능을 브라우저로 옮긴다:
+#   - 결과 카드 이미지: 브라우저가 Canvas로 그린다 (client/card-canvas.ts)
+#   - 결과 기록·통계: 브라우저가 Supabase를 직접 부른다 (client/supabase-rest.ts)
+# 통계를 켜려면 저장소 Settings > Secrets and variables > Actions > Variables에
+# NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY를 넣는다. 없으면 통계 자리에 안내 문장이 나온다.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # Actions 탭에서 손으로 다시 돌릴 수 있게
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 배포가 겹치면 앞의 것을 끝까지 마친 뒤 다음 것을 한다
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Pages 주소(https://<계정>.github.io/<저장소>)와 하위 경로(/<저장소>)를 알려 준다
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - run: npm ci
+
+      # 서버 API(결과 기록, 통계, 카드 PNG)는 정적 빌드가 지원하지 않는다. 같은 일은 브라우저 코드가 한다
+      - name: Remove server-only API routes
+        run: rm -rf app/api
+
+      - name: Build static site
+        run: npm run build
+        env:
+          NEXT_PUBLIC_STATIC_SITE: "1"
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

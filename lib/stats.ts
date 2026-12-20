@@ -52,6 +52,17 @@ export function buildStatsPayload(
   return { total, byType, byAxis, updatedAt: now.toISOString() };
 }
 
+/** type_counts 함수(RPC)가 돌려준 행 [{ type, n }]을 유형별 인원으로 바꾼다. 형식이 틀린 행은 버린다. */
+export function countsFromRows(rows: unknown): Record<string, number> {
+  const counts: Record<string, number> = {};
+  if (!Array.isArray(rows)) return counts;
+  for (const row of rows) {
+    const { type, n } = (row ?? {}) as { type?: unknown; n?: unknown };
+    if (typeof type === "string") counts[type] = Number(n) || 0;
+  }
+  return counts;
+}
+
 export function isStatsPublic(stats: StatsPayload): boolean {
   return stats.total >= STATS_MIN_PARTICIPANTS;
 }

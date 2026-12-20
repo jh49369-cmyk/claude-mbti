@@ -24,15 +24,29 @@ export const CONTACT_EMAIL = "";
 /** 링크 미리보기 공통 값. 하위 페이지가 openGraph를 덮어쓸 때도 함께 넣는다 */
 export const OG_BASE = { siteName: SITE_NAME, locale: "ko_KR", type: "website" } as const;
 
-/** 공유 링크와 미리보기 이미지에 쓰는 절대 주소 (끝의 / 없음) */
+/**
+ * GitHub Pages 테스트 배포용 정적 빌드인지 (.github/workflows/deploy-pages.yml이 "1"로 켠다).
+ * 켜지면 서버 API 대신 브라우저가 카드를 그리고 Supabase를 직접 부른다. 평소 빌드(Vercel)는 꺼져 있다.
+ */
+export const STATIC_SITE = process.env.NEXT_PUBLIC_STATIC_SITE === "1";
+
+/** 사이트가 놓인 하위 경로 (Pages는 "/claude-mbti", 평소는 ""). next.config.ts의 basePath와 같은 값 */
+export const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/+$/, "");
+
+/** 공유 링크와 미리보기 이미지에 쓰는 절대 주소. 하위 경로까지 포함한다 (끝의 / 없음) */
 export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
 }
 
+/** 정적 빌드는 페이지를 폴더/index.html로 내보내므로(next.config.ts trailingSlash) 주소 끝에 /를 붙인다 */
+const PAGE_SUFFIX = STATIC_SITE ? "/" : "";
+
 export function resultPath(type: TypeCode, s?: string | null): string {
-  return s ? `/result/${type}?s=${s}` : `/result/${type}`;
+  const path = `/result/${type}${PAGE_SUFFIX}`;
+  return s ? `${path}?s=${s}` : path;
 }
 
+/** 서버가 그리는 카드 주소. 정적 빌드에는 이 API가 없어서 client/card-image.ts가 브라우저에서 그린다 */
 export function cardImagePath(type: TypeCode, s?: string | null): string {
   return s ? `/api/card?type=${type}&s=${s}` : `/api/card?type=${type}`;
 }

@@ -57,8 +57,12 @@ function clampQuestion(requested: number, answers: Answers): number {
   return Math.max(1, Math.min(requested, firstUnanswered(answers), QUESTION_COUNT));
 }
 
+/**
+ * 지금 주소에서 q만 바꾼다. history API는 basePath(GitHub Pages의 /claude-mbti)와
+ * 끝의 /(trailingSlash)를 붙여 주지 않으므로, 이미 붙어 있는 지금 경로를 그대로 쓴다.
+ */
 function questionUrl(q: number): string {
-  return `/test?q=${q}`;
+  return `${window.location.pathname}?q=${q}`;
 }
 
 function sleep(ms: number): Promise<void> {

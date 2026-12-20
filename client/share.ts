@@ -3,6 +3,7 @@
  * 저장: 다운로드 → 공유 시트(iOS) → 길게 눌러 저장(M-03)
  * 공유: 공유 시트 → 클립보드 → 직접 복사(M-04)
  */
+import { BASE_PATH } from "@/lib/site";
 
 const IN_APP_BROWSER =
   /KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|\bLine\/|NAVER\(inapp|DaumApps|everytimeApp|Twitter/i;
@@ -16,9 +17,10 @@ export function isIOS(userAgent: string, platform: string, maxTouchPoints: numbe
   return /iPad|iPhone|iPod/.test(userAgent) || (platform === "MacIntel" && maxTouchPoints > 1);
 }
 
-/** 공유 링크의 앞부분. 설정이 없으면 지금 열린 주소를 쓴다 */
+/** 공유 링크의 앞부분 (하위 경로 포함). 설정이 없으면 지금 열린 주소를 쓴다 */
 export function shareOrigin(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || window.location.origin).replace(/\/+$/, "");
+  const fallback = `${window.location.origin}${BASE_PATH}`;
+  return (process.env.NEXT_PUBLIC_SITE_URL || fallback).replace(/\/+$/, "");
 }
 
 function isAbort(error: unknown): boolean {

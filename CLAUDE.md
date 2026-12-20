@@ -1,6 +1,6 @@
 # MBTI 테스트 개발 가이드
 
-이 폴더에서 코드를 만들거나 고칠 때 따르는 규칙이다. 기능, 화면, 수치의 기준은 기획서 `docs/prd.md`(v1.2)이고, 이 문서는 그 기획을 코드로 옮기는 방법을 정한다. 둘이 어긋나면 기획서를 따른다.
+이 폴더에서 코드를 만들거나 고칠 때 따르는 규칙이다. 기능, 화면, 수치의 기준은 기획서 `docs/prd.md`(v1.3)이고, 이 문서는 그 기획을 코드로 옮기는 방법을 정한다. 둘이 어긋나면 기획서를 따른다.
 
 P0(F-01~F-17)이 구현되어 있다. 새 파일은 아래 폴더 구조와 의존 방향을 따른다.
 
@@ -26,12 +26,25 @@ npm run build               # 프로덕션 빌드. check:content가 먼저 돌�
 | `SUPABASE_SERVICE_ROLE_KEY` | 서버만 | 절대 `NEXT_PUBLIC_`을 붙이지 않는다 |
 | `NEXT_PUBLIC_SITE_URL` | 공유 링크, 미리보기 이미지의 절대 주소 | 개발은 `http://localhost:3000` |
 | `NEXT_PUBLIC_GA_ID` | GA4 | 비어 있으면 분석 이벤트를 보내지 않는다 |
+| `NEXT_PUBLIC_STATIC_SITE` | GitHub Pages 정적 빌드 | `"1"`이면 정적 빌드(아래 "GitHub Pages 테스트 배포"). 워크플로만 켠다 |
+| `NEXT_PUBLIC_BASE_PATH` | 정적 빌드의 하위 경로 | Pages는 `/claude-mbti`. 워크플로가 `configure-pages`에서 받아 넣는다 |
+| `NEXT_PUBLIC_SUPABASE_URL` | 정적 빌드의 기록·통계 | 테스트용 Supabase 프로젝트 주소. 공개 저장소의 Actions Variables에 둔다 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 정적 빌드의 기록·통계 | 공개(publishable 또는 예전 anon) 키. service role 키를 넣으면 안 된다 |
 
 - `.env.local`은 git에 넣지 않고, 값 없이 이름만 적은 `.env.example`을 넣는다.
 - 개발·테스트에서 운영 DB를 쓰지 않는다. 운영 키는 배포 환경(Vercel) 설정에만 둔다. 시험 결과가 실제 통계에 섞이면 되돌릴 방법이 없다.
 - Supabase 환경 변수가 없으면 개발 서버(`npm run dev`)는 메모리 저장소를 쓴다(서버를 끄면 사라짐). 운영 서버(`next start`, 배포)는 기록·통계 API가 503을 돌려주고, 화면은 PRD의 "통계를 불러오지 못했어요" 상태로 동작한다. 저장소 선택은 `server/results-repo.ts` 한 곳에서 한다.
 - DB 스키마는 `supabase/migrations/`의 SQL을 개발용 Supabase 프로젝트에 적용한다. 서버는 테이블에 직접 쓰지 않고 `record_result`, `type_counts` 함수(RPC)를 부른다.
 - 배포(Vercel 프로젝트 연결, 도메인, 운영 환경 변수)는 사용자에게 확인을 받은 뒤 한다.
+
+### GitHub Pages 테스트 배포 (PRD 6.1)
+
+- 공개 저장소 `claude-mbti`(이 폴더 내용이 저장소 맨 위)의 `main`에 push하면 `.github/workflows/deploy-pages.yml`이 정적 빌드해 Pages에 올린다. 올리는 방법은 저장소 루트 `CLAUDE.md`에 있다.
+- 정적 빌드는 `output: "export"`, `basePath`, `trailingSlash: true`(`next.config.ts`)이고, 워크플로가 빌드 전에 `app/api`를 지운다. 그래서 서버 기능은 브라우저가 한다: 카드는 `client/card-canvas.ts`, 기록·통계는 `client/supabase-rest.ts`. 어느 쪽을 쓸지는 `lib/site.ts`의 `STATIC_SITE`로만 가른다.
+- 브라우저용 카드(`client/card-canvas.ts`)는 서버용(`server/card/images.tsx`의 `renderCard`)과 모양이 같아야 한다. 한쪽을 고치면 다른 쪽도 고친다.
+- `history.pushState`처럼 Next 라우터를 거치지 않는 주소에는 basePath와 끝의 `/`가 붙지 않는다. 지금 주소(`window.location.pathname`)를 바탕으로 만들거나 `lib/site.ts`의 `resultPath`를 쓴다.
+- 정적 빌드에서 Supabase를 쓰려면 테스트용 프로젝트에 `supabase/migrations/`를 적용한 뒤 `supabase/pages-test/anon-access.sql`을 실행한다. 이 SQL은 공개 키로 함수를 부르게 열어 주므로 운영 DB에는 실행하지 않는다.
+- 로컬에서 정적 빌드를 재현하려면 `app/api`를 잠시 빼고 위 환경 변수를 넣어 `npm run build` 한다(결과는 `out/`). Git Bash에서는 `MSYS_NO_PATHCONV=1`을 함께 줘야 `/claude-mbti`가 Windows 경로로 바뀌지 않는다. 끝나면 `app/api`를 되돌린다.
 
 ## 기술 스택
 
@@ -93,6 +106,9 @@ web/mbti-test/
     share.ts                      F-09, F-10, 인앱 브라우저 감지
     analytics.ts                  F-17
     api.ts                        결과 기록(1회 재시도), 통계 불러오기
+    supabase-rest.ts              정적 빌드 전용: 브라우저가 Supabase 함수를 직접 부른다 (PRD 6.1)
+    card-image.ts                 카드 이미지 가져오기: 서버 /api/card 또는 브라우저 그리기
+    card-canvas.ts                정적 빌드 전용: 카드를 Canvas로 그린다 (server/card/images.tsx와 같은 모양)
     result-mode.ts                F-11 내 결과 / 친구 결과 / 둘러보기 판단
   server/                         서버 전용 (import "server-only")
     db.ts                         Supabase 클라이언트
@@ -101,6 +117,8 @@ web/mbti-test/
     card/                         카드·미리보기 이미지 그리기, 글꼴 읽기
   content/                        questions.json, scale.json, types.json
   supabase/migrations/            SQL 마이그레이션
+  supabase/pages-test/            테스트용 Supabase에만 쓰는 SQL (공개 키 권한)
+  .github/workflows/              GitHub Pages 배포 (공개 저장소 claude-mbti에서 동작)
   tests/unit/                     Vitest (content.test.ts가 check:content)
   tests/e2e/                      Playwright
 ```
@@ -145,7 +163,7 @@ web/mbti-test/
 
 ### 5. 데이터와 개인정보
 
-- DB 쓰기는 `app/api/results`를 거쳐서만 한다. 브라우저에서 Supabase에 직접 접근하지 않는다.
+- DB 쓰기는 `app/api/results`를 거쳐서만 한다. 브라우저에서 Supabase에 직접 접근하지 않는다. 예외는 GitHub Pages 테스트 배포(`client/supabase-rest.ts`, 테스트용 DB만)다.
 - 테이블에는 RLS를 켜고 공개(anon) 정책을 만들지 않는다. 서버만 service role 키로 접근한다.
 - API 입력은 `lib/validate.ts`로 검사하고, 틀리면 400과 `{ "error": "코드" }`를 돌려준다. SQL을 문자열로 이어 붙이지 않는다.
 - IP 주소, 이름, 이메일 같은 개인정보를 저장하지 않는다. 익명 ID도 GA로 보내지 않는다 (PRD 7.5).

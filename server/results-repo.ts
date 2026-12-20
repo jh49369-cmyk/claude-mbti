@@ -7,6 +7,7 @@ import "server-only";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabase } from "@/server/db";
+import { countsFromRows } from "@/lib/stats";
 import type { Scores, TypeCode } from "@/lib/types";
 
 export type ResultRecord = {
@@ -42,15 +43,7 @@ function supabaseRepo(db: SupabaseClient): ResultsRepo {
     async countByType() {
       const { data, error } = await db.rpc("type_counts");
       if (error) throw new Error(`type_counts 실패: ${error.message}`);
-      const rows: unknown = data;
-      const counts: Record<string, number> = {};
-      if (Array.isArray(rows)) {
-        for (const row of rows) {
-          const { type, n } = (row ?? {}) as { type?: unknown; n?: unknown };
-          if (typeof type === "string") counts[type] = Number(n) || 0;
-        }
-      }
-      return counts;
+      return countsFromRows(data);
     },
   };
 }

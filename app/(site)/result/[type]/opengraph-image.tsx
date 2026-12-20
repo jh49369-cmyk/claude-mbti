@@ -6,6 +6,8 @@ import { renderTypeOg } from "@/server/card/images";
 export const alt = "MBTI 테스트 결과 유형";
 export const size = OG_SIZE;
 export const contentType = "image/png";
+// 빌드 때 16장을 만든다. GitHub Pages 정적 빌드(output: export)는 이 표시가 있어야 한다
+export const dynamic = "force-static";
 
 export function generateStaticParams() {
   return TYPE_CODES.map((type) => ({ type }));
